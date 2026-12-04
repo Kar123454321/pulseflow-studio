@@ -262,6 +262,47 @@ body {
   color: var(--text);
 }
 
+.pro-modal {
+  margin: auto;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.5rem;
+  max-width: 440px;
+  width: calc(100% - 2rem);
+}
+
+.pro-modal::backdrop {
+  background: rgba(5, 8, 15, 0.75);
+}
+
+.pro-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.pro-feature-list {
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-size: 0.88rem;
+  color: var(--text);
+}
+
+.pro-modal-actions {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.4rem;
+}
+
+.pro-feedback {
+  font-size: 0.84rem;
+  color: var(--accent);
+}
+
 .footer {
   text-align: center;
   padding: 1.25rem;
