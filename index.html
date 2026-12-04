@@ -3,9 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self';" />
-  <title>PulseFlow Studio — Deep Work & Focus Session Planner</title>
-  <meta name="description" content="Minimalist deep work timer, task queue, and ambient focus generator for makers, developers, and remote teams." />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self';" />
+  <title>PulseFlow Studio — Free Deep Work Timer & Ambient Focus Noise</title>
+  <meta name="description" content="Zero-tracking, local-first deep work timer, session task queue, and brown/pink ambient noise generator built for developers, writers, and remote teams." />
+  <meta name="keywords" content="deep work timer, pomodoro timer, brown noise focus, pink noise generator, distraction free productivity, local first task timer" />
+  <link rel="canonical" href="https://kar123454321.github.io/pulseflow-studio/" />
+
+  <!-- Open Graph / Social Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="PulseFlow Studio — Deep Work & Ambient Focus Studio" />
+  <meta property="og:description" content="Instant browser-based deep work timer with brown & pink focus noise. Zero tracking, zero sign-up, 100% private." />
+  <meta property="og:url" content="https://kar123454321.github.io/pulseflow-studio/" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="PulseFlow Studio — Deep Work & Ambient Focus Studio" />
+  <meta name="twitter:description" content="Zero-tracking deep work timer & ambient focus generator. Run instantly in your browser." />
+
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -64,16 +78,38 @@
 
     <section class="card pro-banner" aria-label="Pro Workflow Preview">
       <div>
-        <h2>PulseFlow Pro Pack (Coming Soon)</h2>
+        <h2>PulseFlow Pro Pack — Lifetime Access ($9 Early Bird)</h2>
         <p class="muted-text">
-          Custom interval presets, daily exportable focus logs, and curated deep-work soundscapes for power users.
+          Unlock custom interval presets, 1-click CSV/JSON focus logs for client billing, and layered deep-work soundscapes.
         </p>
       </div>
-      <a id="pro-cta-link" class="secondary-btn pro-link" href="#pro-waitlist" rel="noopener noreferrer">
-        Early Access Ready
-      </a>
+      <button type="button" id="pro-cta-btn" class="primary-btn pro-link">
+        Unlock Pro Features
+      </button>
     </section>
   </main>
+
+  <dialog id="pro-modal" class="pro-modal">
+    <div class="pro-modal-body">
+      <h3>PulseFlow Pro Pack (Early Access)</h3>
+      <p class="muted-text">
+        Built for makers and freelancers who want zero-subscription productivity tools:
+      </p>
+      <ul class="pro-feature-list">
+        <li>Custom Deep Work & Break Timers (e.g., 90m / 20m Ultradian cycles)</li>
+        <li>Exportable Focus & Task Logs (CSV / JSON)</li>
+        <li>Multi-layer Brown + Rain + Binaural Ambient Presets</li>
+      </ul>
+      <p class="muted-text">
+        Early-bird lifetime license opens soon with zero recurring fees.
+      </p>
+      <div class="pro-modal-actions">
+        <button type="button" id="pro-interest-btn" class="primary-btn">Reserve $9 Lifetime Spot</button>
+        <button type="button" id="pro-close-btn" class="secondary-btn">Close</button>
+      </div>
+      <p id="pro-feedback" class="pro-feedback" aria-live="polite"></p>
+    </div>
+  </dialog>
 
   <footer class="footer">
     <p>Built for distraction-free execution. All tasks stay privately in your browser.</p>
