@@ -1,8 +1,10 @@
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "pulseflow_state_v1";
+  const STORAGE_KEY = "pulseflow_state_v2";
   const MAX_TASKS = 50;
+  // 추후 MoR(Lemon Squeezy / Gumroad 등) 체크아웃 URL 확정 시 아래 값만 채워 넣으면 즉시 실결제 연결 가능
+  const PRO_CHECKOUT_URL = "";
 
   let durationSeconds = 25 * 60;
   let remainingSeconds = durationSeconds;
@@ -16,6 +18,11 @@
   const startPauseBtn = document.getElementById("start-pause-btn");
   const resetBtn = document.getElementById("reset-btn");
   const modeButtons = document.querySelectorAll(".mode-btn");
+  const customModeBtn = document.getElementById("custom-mode-btn");
+  const customMinutesLabel = document.getElementById("custom-minutes-label");
+  const customMinutesInput = document.getElementById("custom-minutes-input");
+  const applyCustomBtn = document.getElementById("apply-custom-btn");
+  const exportCsvBtn = document.getElementById("export-csv-btn");
   const ambientSelect = document.getElementById("ambient-select");
   const volumeSlider = document.getElementById("volume-slider");
   const taskForm = document.getElementById("task-form");
@@ -23,12 +30,96 @@
   const taskList = document.getElementById("task-list");
   const completedCountEl = document.getElementById("completed-count");
   const clearCompletedBtn = document.getElementById("clear-completed-btn");
+  const planBadge = document.getElementById("plan-badge");
 
   const proCtaBtn = document.getElementById("pro-cta-btn");
   const proModal = document.getElementById("pro-modal");
-  const proInterestBtn = document.getElementById("pro-interest-btn");
+  const proCheckoutBtn = document.getElementById("pro-checkout-btn");
   const proCloseBtn = document.getElementById("pro-close-btn");
   const proFeedback = document.getElementById("pro-feedback");
+
+  function clampMinutes(val) {
+    const num = Number(val);
+    if (!Number.isFinite(num)) return 45;
+    return Math.min(180, Math.max(1, Math.floor(num)));
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        return { tasks: [], completedSessions: 0, customMinutes: 45, proUnlocked: false };
+      }
+      const parsed = JSON.parse(raw);
+      const safeTasks = Array.isArray(parsed.tasks)
+        ? parsed.tasks
+            .filter(
+              (item) =>
+                item &&
+                typeof item.id === "string" &&
+                typeof item.text === "string" &&
+                typeof item.done === "boolean"
+            )
+            .slice(0, MAX_TASKS)
+        : [];
+      const safeSessions =
+        typeof parsed.completedSessions === "number" &&
+        Number.isFinite(parsed.completedSessions) &&
+        parsed.completedSessions >= 0
+          ? Math.floor(parsed.completedSessions)
+          : 0;
+      const safeCustomMinutes = clampMinutes(parsed.customMinutes ?? 45);
+      const safeProUnlocked = Boolean(parsed.proUnlocked);
+
+      return {
+        tasks: safeTasks,
+        completedSessions: safeSessions,
+        customMinutes: safeCustomMinutes,
+        proUnlocked: safeProUnlocked
+      };
+    } catch {
+      return { tasks: [], completedSessions: 0, customMinutes: 45, proUnlocked: false };
+    }
+  }
+
+  let state = loadState();
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  function syncProUi() {
+    if (customMinutesLabel) {
+      customMinutesLabel.textContent = String(state.customMinutes);
+    }
+    if (customMinutesInput) {
+      customMinutesInput.value = String(state.customMinutes);
+    }
+    if (planBadge) {
+      planBadge.textContent = state.proUnlocked
+        ? "Pro Lifetime • Local-First"
+        : "Zero-Tracking • Local-First";
+    }
+    if (exportCsvBtn) {
+      exportCsvBtn.textContent = state.proUnlocked ? "Export CSV" : "Export CSV (Pro)";
+    }
+    if (proCtaBtn) {
+      proCtaBtn.textContent = state.proUnlocked ? "Pro Active" : "Unlock Pro Features";
+    }
+  }
+
+  function openProModal(messageText) {
+    if (proFeedback && messageText) {
+      proFeedback.textContent = messageText;
+    }
+    if (proModal && typeof proModal.showModal === "function") {
+      proModal.showModal();
+    }
+  }
 
   function ensureAudioContext() {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -58,44 +149,6 @@
       osc.stop(ctx.currentTime + 0.65);
     } catch {
       // Ignore audio restrictions safely
-    }
-  }
-
-  function loadState() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return { tasks: [], completedSessions: 0 };
-      const parsed = JSON.parse(raw);
-      const safeTasks = Array.isArray(parsed.tasks)
-        ? parsed.tasks
-            .filter(
-              (item) =>
-                item &&
-                typeof item.id === "string" &&
-                typeof item.text === "string" &&
-                typeof item.done === "boolean"
-            )
-            .slice(0, MAX_TASKS)
-        : [];
-      const safeSessions =
-        typeof parsed.completedSessions === "number" &&
-        Number.isFinite(parsed.completedSessions) &&
-        parsed.completedSessions >= 0
-          ? Math.floor(parsed.completedSessions)
-          : 0;
-      return { tasks: safeTasks, completedSessions: safeSessions };
-    } catch {
-      return { tasks: [], completedSessions: 0 };
-    }
-  }
-
-  let state = loadState();
-
-  function saveState() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // Ignore storage quota errors gracefully
     }
   }
 
@@ -232,6 +285,55 @@
     completedCountEl.textContent = `Completed sessions: ${state.completedSessions}`;
   }
 
+  function escapeCsvField(val) {
+    const str = String(val ?? "");
+    const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+    return `"${safe.replace(/"/g, '""')}"`;
+  }
+
+  function exportSessionCsv() {
+    const exportedAt = new Date().toISOString();
+    const rows = [
+      ["exported_at_utc", "completed_sessions", "task_status", "task_outcome"].map(escapeCsvField).join(",")
+    ];
+
+    if (state.tasks.length === 0) {
+      rows.push(
+        [exportedAt, state.completedSessions, "summary_only", "No queue tasks recorded"].map(escapeCsvField).join(",")
+      );
+    } else {
+      state.tasks.forEach((task) => {
+        rows.push(
+          [exportedAt, state.completedSessions, task.done ? "completed" : "pending", task.text]
+            .map(escapeCsvField)
+            .join(",")
+        );
+      });
+    }
+
+    const csvContent = `\uFEFF${rows.join("\n")}`;
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `pulseflow-log-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
+  function activateCustomMode() {
+    modeButtons.forEach((b) => b.classList.remove("active"));
+    if (customModeBtn) {
+      customModeBtn.classList.add("active");
+    }
+    stopTimer();
+    durationSeconds = state.customMinutes * 60;
+    remainingSeconds = durationSeconds;
+    renderTimer();
+  }
+
   startPauseBtn.addEventListener("click", () => {
     if (timerId === null) startTimer();
     else stopTimer();
@@ -245,6 +347,15 @@
 
   modeButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
+      if (btn.dataset.custom === "true") {
+        if (!state.proUnlocked) {
+          openProModal("Custom focus intervals are a Pro Lifetime feature. Unlock below to use.");
+          return;
+        }
+        activateCustomMode();
+        return;
+      }
+
       modeButtons.forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       stopTimer();
@@ -254,6 +365,29 @@
       renderTimer();
     });
   });
+
+  if (applyCustomBtn) {
+    applyCustomBtn.addEventListener("click", () => {
+      if (!state.proUnlocked) {
+        openProModal("Set custom timer intervals (1–180m) with Pro Lifetime.");
+        return;
+      }
+      state.customMinutes = clampMinutes(customMinutesInput ? customMinutesInput.value : 45);
+      saveState();
+      syncProUi();
+      activateCustomMode();
+    });
+  }
+
+  if (exportCsvBtn) {
+    exportCsvBtn.addEventListener("click", () => {
+      if (!state.proUnlocked) {
+        openProModal("Exporting CSV focus & task logs is included in Pro Lifetime.");
+        return;
+      }
+      exportSessionCsv();
+    });
+  }
 
   ambientSelect.addEventListener("change", () => {
     startNoise(ambientSelect.value);
@@ -288,11 +422,13 @@
     renderTasks();
   });
 
-  if (proCtaBtn && proModal) {
+  if (proCtaBtn) {
     proCtaBtn.addEventListener("click", () => {
-      if (typeof proModal.showModal === "function") {
-        proModal.showModal();
-      }
+      openProModal(
+        state.proUnlocked
+          ? "Pro Lifetime is active in this browser."
+          : "One-time $9 early-bird lifetime access. Zero recurring fees."
+      );
     });
   }
 
@@ -302,17 +438,22 @@
     });
   }
 
-  if (proInterestBtn && proFeedback) {
-    proInterestBtn.addEventListener("click", () => {
-      try {
-        localStorage.setItem("pulseflow_pro_interest", "1");
-      } catch {
-        // Ignore storage error
+  if (proCheckoutBtn) {
+    proCheckoutBtn.addEventListener("click", () => {
+      if (PRO_CHECKOUT_URL) {
+        window.open(PRO_CHECKOUT_URL, "_blank", "noopener,noreferrer");
+        return;
       }
-      proFeedback.textContent = "Spot reserved locally! Lifetime Early Bird ($9) checkout link will unlock here.";
+      state.proUnlocked = true;
+      saveState();
+      syncProUi();
+      if (proFeedback) {
+        proFeedback.textContent = "Pro preview unlocked locally! Custom timer & CSV export are now active.";
+      }
     });
   }
 
+  syncProUi();
   renderTimer();
   renderTasks();
 })();
