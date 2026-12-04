@@ -8,6 +8,7 @@
 
   let durationSeconds = 25 * 60;
   let remainingSeconds = durationSeconds;
+  let activeModeLabel = "Deep Focus (25m)";
   let timerId = null;
 
   let audioCtx = null;
@@ -61,6 +62,12 @@
                 typeof item.done === "boolean"
             )
             .slice(0, MAX_TASKS)
+            .map((item) => ({
+              id: item.id,
+              text: item.text,
+              done: item.done,
+              createdAt: typeof item.createdAt === "string" ? item.createdAt : ""
+            }))
         : [];
       const safeSessions =
         typeof parsed.completedSessions === "number" &&
@@ -293,18 +300,47 @@
 
   function exportSessionCsv() {
     const exportedAt = new Date().toISOString();
+    const plannedMinutes = Math.round(durationSeconds / 60);
     const rows = [
-      ["exported_at_utc", "completed_sessions", "task_status", "task_outcome"].map(escapeCsvField).join(",")
+      [
+        "exported_at_utc",
+        "active_mode",
+        "planned_minutes",
+        "completed_sessions",
+        "task_status",
+        "task_created_utc",
+        "task_outcome"
+      ]
+        .map(escapeCsvField)
+        .join(",")
     ];
 
     if (state.tasks.length === 0) {
       rows.push(
-        [exportedAt, state.completedSessions, "summary_only", "No queue tasks recorded"].map(escapeCsvField).join(",")
+        [
+          exportedAt,
+          activeModeLabel,
+          plannedMinutes,
+          state.completedSessions,
+          "session_summary",
+          "",
+          "No queue tasks recorded"
+        ]
+          .map(escapeCsvField)
+          .join(",")
       );
     } else {
       state.tasks.forEach((task) => {
         rows.push(
-          [exportedAt, state.completedSessions, task.done ? "completed" : "pending", task.text]
+          [
+            exportedAt,
+            activeModeLabel,
+            plannedMinutes,
+            state.completedSessions,
+            task.done ? "completed" : "pending",
+            task.createdAt || "",
+            task.text
+          ]
             .map(escapeCsvField)
             .join(",")
         );
@@ -329,6 +365,7 @@
       customModeBtn.classList.add("active");
     }
     stopTimer();
+    activeModeLabel = `Custom (${state.customMinutes}m)`;
     durationSeconds = state.customMinutes * 60;
     remainingSeconds = durationSeconds;
     renderTimer();
@@ -360,6 +397,7 @@
       btn.classList.add("active");
       stopTimer();
       const mins = Number(btn.dataset.minutes) || 25;
+      activeModeLabel = btn.textContent ? btn.textContent.trim() : `${mins}m`;
       durationSeconds = mins * 60;
       remainingSeconds = durationSeconds;
       renderTimer();
@@ -409,7 +447,8 @@
     state.tasks.unshift({
       id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       text: cleaned,
-      done: false
+      done: false,
+      createdAt: new Date().toISOString()
     });
     taskInput.value = "";
     saveState();
