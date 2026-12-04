@@ -24,6 +24,12 @@
   const completedCountEl = document.getElementById("completed-count");
   const clearCompletedBtn = document.getElementById("clear-completed-btn");
 
+  const proCtaBtn = document.getElementById("pro-cta-btn");
+  const proModal = document.getElementById("pro-modal");
+  const proInterestBtn = document.getElementById("pro-interest-btn");
+  const proCloseBtn = document.getElementById("pro-close-btn");
+  const proFeedback = document.getElementById("pro-feedback");
+
   function ensureAudioContext() {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return null;
@@ -281,6 +287,31 @@
     saveState();
     renderTasks();
   });
+
+  if (proCtaBtn && proModal) {
+    proCtaBtn.addEventListener("click", () => {
+      if (typeof proModal.showModal === "function") {
+        proModal.showModal();
+      }
+    });
+  }
+
+  if (proCloseBtn && proModal) {
+    proCloseBtn.addEventListener("click", () => {
+      proModal.close();
+    });
+  }
+
+  if (proInterestBtn && proFeedback) {
+    proInterestBtn.addEventListener("click", () => {
+      try {
+        localStorage.setItem("pulseflow_pro_interest", "1");
+      } catch {
+        // Ignore storage error
+      }
+      proFeedback.textContent = "Spot reserved locally! Lifetime Early Bird ($9) checkout link will unlock here.";
+    });
+  }
 
   renderTimer();
   renderTasks();
