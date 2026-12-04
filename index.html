@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self';" />
+  <title>PulseFlow Studio — Deep Work & Focus Session Planner</title>
+  <meta name="description" content="Minimalist deep work timer, task queue, and ambient focus generator for makers, developers, and remote teams." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <h1>PulseFlow Studio</h1>
+    </div>
+    <span class="badge">Zero-Tracking • Local-First</span>
+  </header>
+
+  <main class="container">
+    <section class="card timer-card" aria-label="Focus Timer">
+      <div class="mode-switch" role="group" aria-label="Session Mode">
+        <button type="button" class="mode-btn active" data-minutes="25">Deep Focus (25m)</button>
+        <button type="button" class="mode-btn" data-minutes="50">Sprint (50m)</button>
+        <button type="button" class="mode-btn" data-minutes="10">Reset Break (10m)</button>
+      </div>
+
+      <div id="timer-display" class="timer-display" aria-live="polite">25:00</div>
+
+      <div class="controls">
+        <button type="button" id="start-pause-btn" class="primary-btn">Start Session</button>
+        <button type="button" id="reset-btn" class="secondary-btn">Reset</button>
+      </div>
+
+      <div class="sound-bar">
+        <label for="ambient-select">Ambient Focus Noise:</label>
+        <select id="ambient-select">
+          <option value="off">Off</option>
+          <option value="brown">Warm Brown Noise (Deep Focus)</option>
+          <option value="pink">Soft Pink Noise (Flow State)</option>
+        </select>
+        <input id="volume-slider" type="range" min="0" max="0.25" step="0.01" value="0.08" aria-label="Ambient Volume" />
+      </div>
+    </section>
+
+    <section class="card task-card" aria-label="Session Task Queue">
+      <h2>Session Queue</h2>
+      <form id="task-form" class="task-form" autocomplete="off">
+        <input
+          type="text"
+          id="task-input"
+          maxlength="120"
+          placeholder="Define one clear outcome for this block..."
+          required
+        />
+        <button type="submit" class="primary-btn">Add</button>
+      </form>
+      <ul id="task-list" class="task-list"></ul>
+      <div class="stats-row">
+        <span id="completed-count">Completed sessions: 0</span>
+        <button type="button" id="clear-completed-btn" class="link-btn">Clear Completed</button>
+      </div>
+    </section>
+
+    <section class="card pro-banner" aria-label="Pro Workflow Preview">
+      <div>
+        <h2>PulseFlow Pro Pack (Coming Soon)</h2>
+        <p class="muted-text">
+          Custom interval presets, daily exportable focus logs, and curated deep-work soundscapes for power users.
+        </p>
+      </div>
+      <a id="pro-cta-link" class="secondary-btn pro-link" href="#pro-waitlist" rel="noopener noreferrer">
+        Early Access Ready
+      </a>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Built for distraction-free execution. All tasks stay privately in your browser.</p>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
